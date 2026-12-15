@@ -85,7 +85,7 @@
       const projectsLink = document.createElement("a");
       projectsLink.className = "submit-btn projects-hero-cta";
       projectsLink.href = "#projects";
-      projectsLink.innerHTML = 'Explore projects <span aria-hidden="true">&rarr;</span>';
+      projectsLink.textContent = "Explore projects";
       projectsLink.addEventListener("click", () => track("projects_hero_click"));
       const path = (label, button) => {
         const wrap = document.createElement("div");
