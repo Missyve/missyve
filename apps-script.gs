@@ -11,6 +11,9 @@ function doPost(event) {
   if (event && event.parameter && event.parameter.formType === "speakingInquiry") {
     return handleSpeakingInquiry(event.parameter);
   }
+  if (event && event.parameter && ["hostInquiry", "sponsorInquiry"].includes(event.parameter.formType)) {
+    return handlePartnerInquiry(event.parameter);
+  }
   try {
     const payload = JSON.parse(event.postData.contents || "{}");
     validatePayload(payload);
@@ -27,6 +30,51 @@ function doPost(event) {
 
     return jsonResponse({ ok: true, attemptId: payload.attemptId });
   } catch (error) {
+    return jsonResponse({ ok: false, error: String(error && error.message || error) });
+  }
+}
+
+function handlePartnerInquiry(params) {
+  try {
+    if (params.website) return jsonResponse({ ok: true });
+    if (typeof params.requestId !== "string" || !/^[a-zA-Z0-9-]{1,80}$/.test(params.requestId)) {
+      throw new Error("Invalid request.");
+    }
+
+    const host = params.formType === "hostInquiry";
+    const fields = host
+      ? ["name", "email", "organization", "members", "space", "timing", "notes", "_subject", "_honey", "requestId", "website"]
+      : ["name", "email", "organization", "role", "interest", "notes", "_subject", "_honey", "requestId", "website"];
+    const values = fields.map((field) => typeof params[field] === "string" ? params[field] : "");
+    if (!params.name || !params.email || !params.organization) throw new Error("Required fields are missing.");
+    if (!FR_CONFIG.SPREADSHEET_ID || FR_CONFIG.SPREADSHEET_ID === "PASTE_GOOGLE_SHEET_ID_HERE") {
+      throw new Error("Set FR_CONFIG.SPREADSHEET_ID before deploying.");
+    }
+
+    const lock = LockService.getScriptLock();
+    lock.waitLock(30000);
+    try {
+      const spreadsheet = SpreadsheetApp.openById(FR_CONFIG.SPREADSHEET_ID);
+      const sheetName = host ? "Host Inquiries" : "Sponsor Inquiries";
+      const sheet = spreadsheet.getSheetByName(sheetName) || spreadsheet.insertSheet(sheetName);
+      if (sheet.getLastRow() === 0) sheet.appendRow(["Submitted At", ...fields]);
+      const safeCell = (value) => /^\s*[=+\-@]/.test(value) ? "'" + value : value;
+      sheet.appendRow([new Date(), ...values.map(safeCell)]);
+      SpreadsheetApp.flush();
+    } finally {
+      lock.releaseLock();
+    }
+
+    MailApp.sendEmail({
+      to: "melissa@missyve.co",
+      replyTo: params.email,
+      subject: `Spilling the Tea: ${host ? "Host" : "Sponsor"} – ${params.name}`,
+      body: fields.map((field, index) => `${field}: ${values[index]}`).join("\n"),
+      name: FR_CONFIG.SENDER_NAME
+    });
+    return jsonResponse({ ok: true, requestId: params.requestId });
+  } catch (error) {
+    console.error("Partner inquiry failed", error);
     return jsonResponse({ ok: false, error: String(error && error.message || error) });
   }
 }

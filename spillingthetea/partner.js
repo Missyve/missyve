@@ -1,5 +1,5 @@
 (() => {
-  const endpoint = "https://formsubmit.co/ajax/melissa@missyve.co";
+  const endpoint = "https://script.google.com/macros/s/AKfycbxtnhckqHy2eyVJnMOYl1WR-jOjqzd4e7VxL5EtvUtJiMjiAJ8tT4NK-0Jb28gV2_bIsQ/exec";
 
   function validateField(field) {
     const error = document.getElementById(field.getAttribute("aria-describedby"));
@@ -58,16 +58,18 @@
       submit.disabled = true;
       submit.textContent = "Sending...";
       error.hidden = true;
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), 30000);
       try {
-        const response = await fetch(endpoint, {
+        const submission = new URLSearchParams(new FormData(form));
+        submission.set("requestId", window.crypto.randomUUID());
+        submission.set("website", submission.get("_honey") || "");
+        await fetch(`${endpoint}?formType=${button.dataset.open}Inquiry`, {
           method: "POST",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify(Object.fromEntries(new FormData(form)))
+          mode: "no-cors",
+          body: submission,
+          signal: controller.signal
         });
-        const result = await response.json();
-        if (!response.ok || String(result.success).toLowerCase() !== "true") {
-          throw new Error("The inquiry service could not accept the message.");
-        }
         form.reset();
         form.hidden = true;
         success.hidden = false;
@@ -76,6 +78,7 @@
         console.error("Workshop inquiry failed", sendError);
         error.hidden = false;
       } finally {
+        window.clearTimeout(timeoutId);
         submit.disabled = false;
         submit.textContent = "Send inquiry";
       }

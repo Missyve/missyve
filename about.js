@@ -91,7 +91,7 @@
           <p class="about-engagements-copy">SXSW · FIESTA · Austin Tech Week, Women in Tech Kickoff · University of Illinois MBA · Creative Collective Founders Night · BBB AI Made Practical Conference</p>
           <div class="about-actions">
             <button class="submit-btn about-button about-primary" type="button" aria-haspopup="dialog">Book me to speak</button>
-            <a class="submit-btn about-button about-secondary" href="https://calendly.com/melissawood-missyve/virtual-coffee-with-melissa?back=1&amp;month=2026-11" target="_blank" rel="noopener noreferrer">Book Virtual Chat</a>
+            <a class="submit-btn about-button about-secondary" href="https://calendly.com/melissawood-missyve/virtual-coffee-with-melissa" target="_blank" rel="noopener noreferrer">Book Virtual Chat</a>
           </div>
         </div>
       </div>`;
