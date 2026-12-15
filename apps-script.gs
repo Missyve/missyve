@@ -11,6 +11,9 @@ function doPost(event) {
   if (event && event.parameter && event.parameter.formType === "speakingInquiry") {
     return handleSpeakingInquiry(event.parameter);
   }
+  if (event && event.parameter && event.parameter.formType === "projectInquiry") {
+    return handleProjectInquiry(event.parameter);
+  }
   if (event && event.parameter && ["hostInquiry", "sponsorInquiry"].includes(event.parameter.formType)) {
     return handlePartnerInquiry(event.parameter);
   }
@@ -79,6 +82,58 @@ function handlePartnerInquiry(params) {
   }
 }
 
+function handleProjectInquiry(params) {
+  try {
+    if (params.website_check) return jsonResponse({ ok: true });
+    if (typeof params.requestId !== "string" || !/^[a-zA-Z0-9-]{1,80}$/.test(params.requestId)) throw new Error("Invalid request.");
+    const read = (key, max) => {
+      const value = typeof params[key] === "string" ? params[key].trim() : "";
+      if (value.length > max) throw new Error("A field is too long.");
+      return value;
+    };
+    const name = read("name", 200);
+    const email = read("email", 254).toLowerCase();
+    const organization = read("organization", 200);
+    const website = read("website", 300);
+    const projectType = read("project_type", 60);
+    const details = read("project_details", 5000);
+    const timeline = read("timeline", 40);
+    const budget = read("budget", 40);
+    if (!name || !organization || !details || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Required fields are invalid.");
+    if (!["Founder readiness program", "0→1 product strategy sprint", "Not sure yet"].includes(projectType)) throw new Error("Invalid project type.");
+    if (!["Within a month", "1 to 3 months", "3 to 6 months", "Just exploring"].includes(timeline)) throw new Error("Invalid timeline.");
+    if (!["Under $3,000", "$3,000 to $5,000", "$5,000 to $10,000", "$10,000+", "Not sure yet"].includes(budget)) throw new Error("Invalid budget.");
+
+    const fields = ["Name", "Email", "Organization", "Website", "Project type", "Timeline", "Budget", "What they're working on"];
+    const values = [name, email, organization, website, projectType, timeline, budget, details];
+    if (FR_CONFIG.SPREADSHEET_ID && FR_CONFIG.SPREADSHEET_ID !== "PASTE_GOOGLE_SHEET_ID_HERE") {
+      const lock = LockService.getScriptLock();
+      lock.waitLock(30000);
+      try {
+        const spreadsheet = SpreadsheetApp.openById(FR_CONFIG.SPREADSHEET_ID);
+        const sheet = spreadsheet.getSheetByName("Project Inquiries") || spreadsheet.insertSheet("Project Inquiries");
+        if (sheet.getLastRow() === 0) sheet.appendRow(["Submitted At", ...fields]);
+        const safeCell = (value) => /^\s*[=+\-@]/.test(value) ? "'" + value : value;
+        sheet.appendRow([new Date(), ...values.map(safeCell)]);
+        SpreadsheetApp.flush();
+      } finally {
+        lock.releaseLock();
+      }
+    }
+    MailApp.sendEmail({
+      to: "melissa@curaite.events",
+      replyTo: email,
+      subject: `Project inquiry: ${projectType} (${budget}) from ${organization}`,
+      body: fields.map((field, index) => `${field}: ${values[index] || "Not provided"}`).join("\n"),
+      name: FR_CONFIG.SENDER_NAME
+    });
+    return jsonResponse({ ok: true, requestId: params.requestId });
+  } catch (error) {
+    console.error("Project inquiry failed", error);
+    return jsonResponse({ ok: false, error: String(error && error.message || error) });
+  }
+}
+
 function handleSpeakingInquiry(params) {
   const requestId = typeof params.requestId === "string" && /^[a-zA-Z0-9-]{1,80}$/.test(params.requestId)
     ? params.requestId : "";
@@ -99,6 +154,7 @@ function handleSpeakingInquiry(params) {
       const format = read("format", 30);
       const eventDetails = read("event_details", 5000);
       const notes = read("notes", 5000);
+      const budget = read("speaking_budget", 60);
       if (!name || !organization || !eventDetails || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Required fields are invalid.");
       if (date && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || isNaN(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date)) throw new Error("Invalid event date.");
       if (!["", "Under 25", "25 to 50", "50 to 100", "100+"].includes(audience)) throw new Error("Invalid audience size.");
@@ -120,7 +176,7 @@ function handleSpeakingInquiry(params) {
             to: "melissa@curaite.events",
             replyTo: email,
             subject: "Speaking request from MissyVe",
-            body: `Name: ${name}\nEmail: ${email}\nOrganization: ${organization}\nEvent date: ${date || "Not provided"}\nExpected audience size: ${audience || "Not provided"}\nFormat: ${format}\n\nTell me about your event:\n${eventDetails}\n\nLogistics:\n${notes || "Not provided"}`,
+            body: `Name: ${name}\nEmail: ${email}\nOrganization: ${organization}\nEvent date: ${date || "Not provided"}\nExpected audience size: ${audience || "Not provided"}\nFormat: ${format}\nSpeaking budget: ${budget || "Not provided"}\n\nTell me about your event:\n${eventDetails}\n\nLogistics:\n${notes || "Not provided"}`,
             name: FR_CONFIG.SENDER_NAME
           });
           properties.setProperty(key, String(now));
