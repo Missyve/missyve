@@ -35,7 +35,9 @@
 
     const style = document.createElement("style");
     style.textContent = `
-      .hero-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;margin-top:24px}
+      .hero-actions{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:center;gap:clamp(16px,3vw,28px);margin-top:28px}
+      .hero-path{display:flex;flex-direction:column;align-items:center;gap:10px}
+      .hero-path-label{margin:0;color:var(--gold-300);font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
       .hero .hero-actions .fr-assessment{margin:0;background:transparent;color:var(--cream-100);border:1px solid var(--gold-500)}
       .hero .hero-actions .fr-assessment:hover:not(:disabled){background:rgba(189,146,80,.12)}
       .hero-actions .projects-hero-cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:auto;margin:0;padding:12px 20px;text-decoration:none}
@@ -71,7 +73,7 @@
       .project-dialog .form-error a,.project-budget-note a{color:var(--gold-300)}
       .project-budget-note{margin:-4px 0 14px;padding:10px 12px;border-left:2px solid var(--gold-500);color:rgba(245,240,227,.85);font-size:13px;line-height:1.6}
       @media(max-width:700px){.projects-grid{grid-template-columns:1fr}.projects-footer{flex-direction:column;align-items:flex-start}}
-      @media(max-width:520px){.project-dialog{padding:32px 20px 24px}.hero-actions{flex-direction:column;width:100%}.hero-actions .submit-btn{width:100%}}
+      @media(max-width:520px){.project-dialog{padding:32px 20px 24px}.hero-actions{flex-direction:column;align-items:stretch;gap:24px;width:100%}.hero-path{width:100%}.hero-actions .submit-btn{width:100%}}
     `;
     document.head.append(style);
 
@@ -85,8 +87,20 @@
       projectsLink.href = "#projects";
       projectsLink.innerHTML = 'Explore projects <span aria-hidden="true">&rarr;</span>';
       projectsLink.addEventListener("click", () => track("projects_hero_click"));
+      const path = (label, button) => {
+        const wrap = document.createElement("div");
+        wrap.className = "hero-path";
+        const text = document.createElement("p");
+        text.className = "hero-path-label";
+        text.textContent = label;
+        wrap.append(text, button);
+        return wrap;
+      };
       assessment.before(actions);
-      actions.append(projectsLink, assessment);
+      actions.append(
+        path("For programs and teams", projectsLink),
+        path("For founders", assessment)
+      );
     }
 
     const section = document.createElement("section");
