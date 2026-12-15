@@ -49,6 +49,7 @@
       .project-card:last-child{border-top:3px solid var(--gold-500)}
       .project-for{margin:0 0 18px;color:var(--gold-300);font-size:10px;font-weight:600;letter-spacing:.12em;line-height:1.6;text-transform:uppercase}
       .project-card h3{margin:0 0 12px;color:var(--cream-100);font-family:'Fraunces',serif;font-size:clamp(1.3rem,2.2vw,1.55rem);font-weight:500;line-height:1.25}
+      .project-card .project-price{margin:-4px 0 14px;color:var(--gold-300);font-size:13px;font-weight:600;letter-spacing:.02em}
       .project-card p{margin:0;color:var(--cream-100);font-size:14px;line-height:1.7}
       .project-card ul{margin:18px 0 0;padding:0;list-style:none}
       .project-card li{position:relative;padding:7px 0 7px 18px;color:rgba(245,240,227,.85);font-size:13px;line-height:1.55;border-top:1px solid rgba(189,146,80,.18)}
@@ -100,6 +101,7 @@
         <article class="project-card">
           <p class="project-for">For accelerators, universities, chambers and founder communities</p>
           <h3>Founder Readiness Programs</h3>
+          <p class="project-price">From $3,000</p>
           <p>Bring the Venture Validation Framework to your founders. I lead hands-on workshops, your cohort takes the readiness assessment before and after, and your team gets a clear picture of where your founders are strong and where they need support.</p>
           <ul>
             <li>Workshop or series, in person or virtual</li>
@@ -111,6 +113,7 @@
         <article class="project-card">
           <p class="project-for">For funded founders and companies exploring something new</p>
           <h3>0→1 Product Strategy Sprint</h3>
+          <p class="project-price">From $5,000</p>
           <p>Turn a promising idea into a plan your team can build. Over two to four weeks we pressure-test the opportunity, define the MVP and map the path to market, using quick AI prototypes when they help answer the question.</p>
           <ul>
             <li>Opportunity and risk assessment</li>
@@ -123,7 +126,7 @@
       </div>
       <div class="projects-footer">
         <div>
-          <p class="projects-price">Projects start at $3,000.</p>
+          <p class="projects-price">Programs from $3,000. Sprints from $5,000.</p>
           <p class="projects-proof">Most recently, I took Curaite from idea to 3,400 users in its first three weeks.</p>
         </div>
         <div class="projects-actions">
@@ -160,7 +163,7 @@
           </div>
           <label class="field"><span>Timeline</span><select name="timeline" required><option value="">Select a timeline</option>${TIMELINES.map(option).join("")}</select></label>
           <label class="field"><span>Budget</span><select name="budget" required><option value="">Select a budget range</option>${BUDGETS.map(option).join("")}</select></label>
-          <p class="project-budget-note" hidden>My projects start at $3,000. If that's more than you're planning, the <a href="#workshop-series">Spilling the Tea workshops</a> or the free readiness assessment may be a better place to start. You're still welcome to send this.</p>
+          <p class="project-budget-note" hidden>Programs start at $3,000 and sprints at $5,000. If that's more than you're planning, the <a href="#workshop-series">Spilling the Tea workshops</a> or the free readiness assessment may be a better place to start. You're still welcome to send this.</p>
           <input type="text" name="_honey" tabindex="-1" autocomplete="off" hidden>
           <button type="submit" class="submit-btn">Send inquiry</button>
           <p class="form-error" role="alert"></p>
